@@ -1,0 +1,337 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidOutfitSlot(val) {
+      return val is string && val.size() <= 64 && (val == '' || val.matches('^[a-zA-Z0-9_\\-]+$'));
+    }
+
+    function isValidEquippedOutfit(outfit) {
+      return outfit is map
+        && outfit.keys().hasAll(['shirt', 'jacket', 'dress', 'pants', 'shoes', 'hat', 'glasses', 'bag', 'accessory', 'special'])
+        && outfit.keys().hasOnly(['shirt', 'jacket', 'dress', 'pants', 'shoes', 'hat', 'glasses', 'bag', 'accessory', 'special'])
+        && isValidOutfitSlot(outfit.shirt)
+        && isValidOutfitSlot(outfit.jacket)
+        && isValidOutfitSlot(outfit.dress)
+        && isValidOutfitSlot(outfit.pants)
+        && isValidOutfitSlot(outfit.shoes)
+        && isValidOutfitSlot(outfit.hat)
+        && isValidOutfitSlot(outfit.glasses)
+        && isValidOutfitSlot(outfit.bag)
+        && isValidOutfitSlot(outfit.accessory)
+        && isValidOutfitSlot(outfit.special);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'guideCharacterId', 'onboardingCompleted',
+          'emailOtpVerified', 'cookieBalance', 'welcomeRewardClaimed', 'currentLevel',
+          'unlockedLevels', 'completedLevels', 'streakCount', 'lastStreakDate',
+          'equippedOutfit', 'audioSpeed', 'soundEffectsEnabled', 'timezone',
+          'lastRewardClaimId', 'lastPurchaseItemId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'guideCharacterId', 'onboardingCompleted',
+          'emailOtpVerified', 'cookieBalance', 'welcomeRewardClaimed', 'currentLevel',
+          'unlockedLevels', 'completedLevels', 'streakCount', 'lastStreakDate',
+          'equippedOutfit', 'audioSpeed', 'soundEffectsEnabled', 'timezone',
+          'lastRewardClaimId', 'lastPurchaseItemId', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.guideCharacterId is string && data.guideCharacterId in ['leo', 'pip', 'milo', 'bella', 'koko', 'ruby']
+        && data.onboardingCompleted is bool
+        && data.emailOtpVerified is bool
+        && data.cookieBalance is int && data.cookieBalance >= 0 && data.cookieBalance <= 100000
+        && data.welcomeRewardClaimed is bool
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 6
+        && data.unlockedLevels is list && data.unlockedLevels.size() >= 1 && data.unlockedLevels.size() <= 6
+        && data.unlockedLevels[0] is int && data.unlockedLevels[0] == 1
+        && data.completedLevels is list && data.completedLevels.size() <= 6
+        && (data.completedLevels.size() == 0 || (data.completedLevels[0] is int && data.completedLevels[0] >= 1 && data.completedLevels[0] <= 6))
+        && data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 36500
+        && data.lastStreakDate is string && data.lastStreakDate.size() <= 10
+        && data.lastStreakDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')
+        && isValidEquippedOutfit(data.equippedOutfit)
+        && data.audioSpeed is string && data.audioSpeed in ['normal', 'slow']
+        && data.soundEffectsEnabled is bool
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && data.lastRewardClaimId is string && data.lastRewardClaimId.size() <= 80
+        && data.lastRewardClaimId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.lastPurchaseItemId is string && data.lastPurchaseItemId.size() <= 64
+        && data.lastPurchaseItemId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompletedPart(data, userId, partId) {
+      return data.keys().hasAll([
+          'uid', 'partId', 'levelId', 'partOrder', 'score', 'correctCount', 'totalCount', 'skillsPracticed', 'completedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'partId', 'levelId', 'partOrder', 'score', 'correctCount', 'totalCount', 'skillsPracticed', 'completedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.partId is string && data.partId == partId && data.partId.size() <= 64
+        && data.levelId is int && data.levelId >= 1 && data.levelId <= 6
+        && data.partOrder is int && data.partOrder >= 1 && data.partOrder <= 8
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 50
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 50
+        && data.skillsPracticed is list && data.skillsPracticed.size() >= 1 && data.skillsPracticed.size() <= 4
+        && data.skillsPracticed[0] is string && data.skillsPracticed[0] in ['listening', 'writing', 'speaking', 'pronunciation']
+        && data.completedAt is timestamp && data.completedAt == request.time;
+    }
+
+    function isValidPurchase(data, userId, itemId) {
+      return data.keys().hasAll(['uid', 'itemId', 'itemName', 'category', 'price', 'purchasedAt'])
+        && data.keys().hasOnly(['uid', 'itemId', 'itemName', 'category', 'price', 'purchasedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.itemId is string && data.itemId == itemId && data.itemId.size() <= 64
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 80
+        && data.category is string && data.category in ['shirts', 'jackets', 'dresses', 'pants', 'shoes', 'hats', 'glasses', 'bags', 'accessories', 'special']
+        && data.price is int && data.price >= 1 && data.price <= 500
+        && data.purchasedAt is timestamp && data.purchasedAt == request.time;
+    }
+
+    function isValidDailyStreak(data, userId, dateKey) {
+      return data.keys().hasAll(['uid', 'dateKey', 'rewardCookies', 'streakCountAfter', 'claimedAt'])
+        && data.keys().hasOnly(['uid', 'dateKey', 'rewardCookies', 'streakCountAfter', 'claimedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.dateKey is string && data.dateKey == dateKey && isValidDateKey(data.dateKey)
+        && data.rewardCookies is int && data.rewardCookies == 1
+        && data.streakCountAfter is int && data.streakCountAfter >= 1 && data.streakCountAfter <= 36500
+        && data.claimedAt is timestamp && data.claimedAt == request.time;
+    }
+
+    function isValidAchievement(data, userId, achievementId) {
+      return data.keys().hasAll(['uid', 'achievementId', 'title', 'rewardCookies', 'unlockedAt'])
+        && data.keys().hasOnly(['uid', 'achievementId', 'title', 'rewardCookies', 'unlockedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.achievementId is string && data.achievementId == achievementId && data.achievementId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.rewardCookies is int && data.rewardCookies >= 1 && data.rewardCookies <= 20
+        && data.unlockedAt is timestamp && data.unlockedAt == request.time;
+    }
+
+    function isValidCookieTransaction(data, userId, txId) {
+      return data.keys().hasAll(['uid', 'txId', 'type', 'amount', 'balanceAfter', 'description', 'referenceId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'txId', 'type', 'amount', 'balanceAfter', 'description', 'referenceId', 'createdAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.txId is string && data.txId == txId && data.txId.size() <= 80
+        && data.type is string && data.type in ['welcome', 'exercise', 'part', 'level', 'streak', 'achievement', 'purchase']
+        && data.amount is int && data.amount >= -500 && data.amount <= 50 && data.amount != 0
+        && data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 100000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 160
+        && data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 80
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidLearningHistory(data, userId, entryId) {
+      return data.keys().hasAll(['uid', 'entryId', 'levelId', 'partId', 'topicTitle', 'skill', 'score', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'entryId', 'levelId', 'partId', 'topicTitle', 'skill', 'score', 'summary', 'createdAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.entryId is string && data.entryId == entryId && data.entryId.size() <= 80
+        && data.levelId is int && data.levelId >= 1 && data.levelId <= 6
+        && data.partId is string && data.partId.size() >= 1 && data.partId.size() <= 64
+        && data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 80
+        && data.skill is string && data.skill in ['listening', 'writing', 'speaking', 'pronunciation', 'mixed']
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidRewardClaim(data, userId, claimId) {
+      return data.keys().hasAll(['uid', 'claimId', 'rewardType', 'cookies', 'claimedAt'])
+        && data.keys().hasOnly(['uid', 'claimId', 'rewardType', 'cookies', 'claimedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.claimId is string && data.claimId == claimId && data.claimId.size() <= 80
+        && data.rewardType is string && data.rewardType in ['welcome', 'part', 'level', 'streak', 'achievement']
+        && data.cookies is int && data.cookies >= 1 && data.cookies <= 15
+        && data.claimedAt is timestamp && data.claimedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().cookieBalance == 0
+        && incoming().welcomeRewardClaimed == false
+        && incoming().onboardingCompleted == false
+        && incoming().currentLevel == 1
+        && incoming().unlockedLevels == [1]
+        && incoming().completedLevels == []
+        && incoming().streakCount == 0
+        && incoming().lastStreakDate == ''
+        && incoming().lastRewardClaimId == ''
+        && incoming().lastPurchaseItemId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Complete Onboarding + Claim Welcome Cookies (+10 once)
+          (
+            existing().onboardingCompleted == false
+            && existing().welcomeRewardClaimed == false
+            && incoming().onboardingCompleted == true
+            && incoming().welcomeRewardClaimed == true
+            && incoming().cookieBalance == existing().cookieBalance + 10
+            && incoming().lastRewardClaimId == 'welcome'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'guideCharacterId', 'onboardingCompleted', 'welcomeRewardClaimed',
+              'cookieBalance', 'lastRewardClaimId', 'updatedAt'
+            ])
+            && !exists(/databases/$(database)/documents/users/$(userId)/rewardClaims/welcome)
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/rewardClaims/welcome)
+          )
+          // Action 2: Update Settings, Display Name, Guide Character, or Equip Outfit
+          || (
+            incoming().cookieBalance == existing().cookieBalance
+            && incoming().welcomeRewardClaimed == existing().welcomeRewardClaimed
+            && incoming().onboardingCompleted == existing().onboardingCompleted
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'guideCharacterId', 'equippedOutfit', 'audioSpeed',
+              'soundEffectsEnabled', 'timezone', 'emailOtpVerified', 'updatedAt'
+            ])
+          )
+          // Action 3: Claim Daily Streak (+1 cookie atomically with dailyStreaks/{dateKey})
+          || (
+            incoming().lastStreakDate != existing().lastStreakDate
+            && isValidDateKey(incoming().lastStreakDate)
+            && incoming().streakCount >= 1
+            && incoming().streakCount <= existing().streakCount + 1
+            && incoming().cookieBalance == existing().cookieBalance + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'streakCount', 'lastStreakDate', 'cookieBalance', 'updatedAt'
+            ])
+            && !exists(/databases/$(database)/documents/users/$(userId)/dailyStreaks/$(incoming().lastStreakDate))
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/dailyStreaks/$(incoming().lastStreakDate))
+          )
+          // Action 4: Purchase Item in VIE Boutique (atomic with purchases/{itemId})
+          || (
+            incoming().lastPurchaseItemId != ''
+            && incoming().lastPurchaseItemId != existing().lastPurchaseItemId
+            && incoming().cookieBalance >= 0
+            && !exists(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseItemId))
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseItemId))
+            && incoming().cookieBalance == existing().cookieBalance - getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseItemId)).data.price
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'cookieBalance', 'equippedOutfit', 'lastPurchaseItemId', 'updatedAt'
+            ])
+          )
+          // Action 5: Claim Part, Level, or Achievement Reward + Unlock Next Level (atomic with rewardClaims/{claimId})
+          || (
+            incoming().lastRewardClaimId != ''
+            && incoming().lastRewardClaimId != existing().lastRewardClaimId
+            && !exists(/databases/$(database)/documents/users/$(userId)/rewardClaims/$(incoming().lastRewardClaimId))
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/rewardClaims/$(incoming().lastRewardClaimId))
+            && incoming().cookieBalance == existing().cookieBalance + getAfter(/databases/$(database)/documents/users/$(userId)/rewardClaims/$(incoming().lastRewardClaimId)).data.cookies
+            && incoming().unlockedLevels.size() >= existing().unlockedLevels.size()
+            && incoming().unlockedLevels.size() <= existing().unlockedLevels.size() + 1
+            && incoming().completedLevels.size() >= existing().completedLevels.size()
+            && incoming().completedLevels.size() <= existing().completedLevels.size() + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'cookieBalance', 'currentLevel', 'unlockedLevels', 'completedLevels', 'lastRewardClaimId', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      match /completedParts/{partId} {
+        allow get: if isValidId(userId) && isValidId(partId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(partId) && isOwner(userId) && isValidCompletedPart(incoming(), userId, partId);
+        allow update: if isValidId(userId) && isValidId(partId) && isOwner(userId)
+          && isValidCompletedPart(incoming(), userId, partId)
+          && incoming().uid == existing().uid
+          && incoming().partId == existing().partId
+          && incoming().levelId == existing().levelId
+          && incoming().partOrder == existing().partOrder
+          && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'correctCount', 'totalCount', 'skillsPracticed', 'completedAt']);
+        allow delete: if false;
+      }
+
+      match /purchases/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && isValidPurchase(incoming(), userId, itemId);
+        allow update, delete: if false;
+      }
+
+      match /dailyStreaks/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && isValidDailyStreak(incoming(), userId, dateKey);
+        allow update, delete: if false;
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isValidId(userId) && isValidId(achievementId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(achievementId) && isOwner(userId) && isValidAchievement(incoming(), userId, achievementId);
+        allow update, delete: if false;
+      }
+
+      match /cookieTransactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(txId) && isOwner(userId) && isValidCookieTransaction(incoming(), userId, txId);
+        allow update, delete: if false;
+      }
+
+      match /learningHistory/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId) && isOwner(userId) && isValidLearningHistory(incoming(), userId, entryId);
+        allow update, delete: if false;
+      }
+
+      match /rewardClaims/{claimId} {
+        allow get: if isValidId(userId) && isValidId(claimId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(claimId) && isOwner(userId) && isValidRewardClaim(incoming(), userId, claimId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

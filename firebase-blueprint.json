@@ -1,0 +1,487 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Core student profile, onboarding state, learning progression, cookie balance, streak metadata, and equipped outfit slots.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "guideCharacterId": {
+          "type": "string",
+          "enum": ["leo", "pip", "milo", "bella", "koko", "ruby"]
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "emailOtpVerified": {
+          "type": "boolean"
+        },
+        "cookieBalance": {
+          "type": "integer"
+        },
+        "welcomeRewardClaimed": {
+          "type": "boolean"
+        },
+        "currentLevel": {
+          "type": "integer"
+        },
+        "unlockedLevels": {
+          "type": "array"
+        },
+        "completedLevels": {
+          "type": "array"
+        },
+        "streakCount": {
+          "type": "integer"
+        },
+        "lastStreakDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "equippedOutfit": {
+          "type": "object"
+        },
+        "audioSpeed": {
+          "type": "string",
+          "enum": ["normal", "slow"]
+        },
+        "soundEffectsEnabled": {
+          "type": "boolean"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "lastRewardClaimId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "lastPurchaseItemId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "guideCharacterId",
+        "onboardingCompleted",
+        "emailOtpVerified",
+        "cookieBalance",
+        "welcomeRewardClaimed",
+        "currentLevel",
+        "unlockedLevels",
+        "completedLevels",
+        "streakCount",
+        "lastStreakDate",
+        "equippedOutfit",
+        "audioSpeed",
+        "soundEffectsEnabled",
+        "timezone",
+        "lastRewardClaimId",
+        "lastPurchaseItemId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompletedPart": {
+      "title": "CompletedPart",
+      "description": "Immutable record of a completed learning part with score and practiced skills.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "integer"
+        },
+        "partOrder": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        },
+        "skillsPracticed": {
+          "type": "array"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "partId",
+        "levelId",
+        "partOrder",
+        "score",
+        "correctCount",
+        "totalCount",
+        "skillsPracticed",
+        "completedAt"
+      ]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Immutable record of a VIE Boutique item purchased with cookies.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "shirts",
+            "jackets",
+            "dresses",
+            "pants",
+            "shoes",
+            "hats",
+            "glasses",
+            "bags",
+            "accessories",
+            "special"
+          ]
+        },
+        "price": {
+          "type": "integer"
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "itemId",
+        "itemName",
+        "category",
+        "price",
+        "purchasedAt"
+      ]
+    },
+    "DailyStreakRecord": {
+      "title": "DailyStreakRecord",
+      "description": "One-per-day immutable record guaranteeing +1 cookie daily streak cannot be claimed twice on the same calendar date.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "rewardCookies": {
+          "type": "integer"
+        },
+        "streakCountAfter": {
+          "type": "integer"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "rewardCookies",
+        "streakCountAfter",
+        "claimedAt"
+      ]
+    },
+    "AchievementRecord": {
+      "title": "AchievementRecord",
+      "description": "Unlocked student achievement badge and its one-time cookie reward.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "achievementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rewardCookies": {
+          "type": "integer"
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "achievementId",
+        "title",
+        "rewardCookies",
+        "unlockedAt"
+      ]
+    },
+    "CookieTransaction": {
+      "title": "CookieTransaction",
+      "description": "Audit ledger entry for earned or spent cookies.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "txId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "welcome",
+            "exercise",
+            "part",
+            "level",
+            "streak",
+            "achievement",
+            "purchase"
+          ]
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "balanceAfter": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "txId",
+        "type",
+        "amount",
+        "balanceAfter",
+        "description",
+        "referenceId",
+        "createdAt"
+      ]
+    },
+    "LearningHistoryEntry": {
+      "title": "LearningHistoryEntry",
+      "description": "Student learning activity log including vocabulary and pronunciation practice.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "integer"
+        },
+        "partId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "topicTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "skill": {
+          "type": "string",
+          "enum": ["listening", "writing", "speaking", "pronunciation", "mixed"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "entryId",
+        "levelId",
+        "partId",
+        "topicTitle",
+        "skill",
+        "score",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "RewardClaim": {
+      "title": "RewardClaim",
+      "description": "Idempotent reward claim ledger entry preventing duplicate cookie awards.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardType": {
+          "type": "string",
+          "enum": ["welcome", "part", "level", "streak", "achievement"]
+        },
+        "cookies": {
+          "type": "integer"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "claimId",
+        "rewardType",
+        "cookies",
+        "claimedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student root document keyed by Firebase UID."
+    },
+    "/users/{userId}/completedParts/{partId}": {
+      "schema": { "$ref": "#/entities/CompletedPart" },
+      "description": "Completed learning parts for the student."
+    },
+    "/users/{userId}/purchases/{itemId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "Purchased VIE Boutique items for the student."
+    },
+    "/users/{userId}/dailyStreaks/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyStreakRecord" },
+      "description": "Daily streak claims keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/AchievementRecord" },
+      "description": "Earned achievements for the student."
+    },
+    "/users/{userId}/cookieTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CookieTransaction" },
+      "description": "Cookie earn and spend transaction history."
+    },
+    "/users/{userId}/learningHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/LearningHistoryEntry" },
+      "description": "Chronological learning and pronunciation practice history."
+    },
+    "/users/{userId}/rewardClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/RewardClaim" },
+      "description": "Idempotent reward claims preventing duplicate rewards."
+    }
+  }
+}

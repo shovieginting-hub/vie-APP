@@ -1,0 +1,6 @@
+{
+  "name": "V.I.E – ENGLISH LEARNING FOR KIDS",
+  "description": "A cheerful, colorful, cloud-connected English learning platform for kids featuring six progressive levels, four language skills, cookie rewards, daily streaks, and VIE Boutique character customization.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
